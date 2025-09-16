@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Verification</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Certificate Verification</h1>
+        
+        <div id="verificationForm">
+            <div class="form-group">
+                <label for="studentNumber">Enter your student number:</label>
+                <input type="text" id="studentNumber" placeholder="e.g., 310624243001" required>
+            </div>
+            <button onclick="verifyStudent()" class="btn">Verify & Download Certificate</button>
+        </div>
+
+        <div id="studentInfo" class="student-info hidden">
+            <h3>Student Information</h3>
+            <p><strong>Name:</strong> <span id="studentName"></span></p>
+            <p><strong>Number:</strong> <span id="studentNum"></span></p>
+        </div>
+
+        <div id="certificateContainer" class="certificate-container hidden">
+            <h2>Your Certificate Preview</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 1rem;">🎯 <strong>Drag your name</strong> to the perfect position, then download!</p>
+            <div class="certificate-display" style="position: relative; display: inline-block;">
+                <canvas id="certificateCanvas" style="display: none;"></canvas>
+                <img id="certificatePreview" class="certificate-image" alt="Certificate Preview" style="max-width: 100%; height: auto;">
+                <div id="draggableName" class="draggable" style="
+                    position: absolute;
+                    background: rgba(255, 255, 255, 0.9);
+                    padding: 8px 15px;
+                    border: 2px solid rgba(74, 155, 142, 0.5);
+                    border-radius: 8px;
+                    cursor: move;
+                    font-weight: bold;
+                    font-size: 18px;
+                    color: #000;
+                    text-align: center;
+                    user-select: none;
+                    z-index: 10;
+                    display: none;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                    touch-action: none;
+                ">STUDENT NAME</div>
+            </div>
+            <div style="margin-top: 1rem; text-align: center;">
+                <div class="form-group" style="margin-bottom: 1rem; display: inline-block; margin-right: 2rem;">
+                    <label for="fontSlider" style="display: block; margin-bottom: 0.5rem;">📏 Font Size:</label>
+                    <input type="range" id="fontSlider" min="12" max="48" value="18" step="2" style="width: 150px; margin-right: 10px;">
+                    <span id="fontValue" style="font-weight: bold;">18px</span>
+                </div>
+                <br>
+                <button onclick="generateFinalCertificate()" class="btn">✅ Position looks good - Download Certificate</button>
+                <button onclick="resetPosition()" class="btn btn-secondary">🔄 Reset Position</button>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="js/certificate-generator.js"></script>
+    <script src="js/mobile-drag.js"></script>
+    <script>
+        // Student database
+        const students = {
+            "310624243001": "Aakash",
+            "310624243002": "Aaliya",
+            "310624243003": "Abdul Rahman N"
+        };
+
+        let currentStudent = null;
+
+        function verifyStudent() {
+            const studentNumber = document.getElementById('studentNumber').value.trim();
+            const messageDiv = document.getElementById('message');
+            
+            if (!studentNumber) {
+                messageDiv.innerHTML = '<div class="error">Please enter your student number.</div>';
+                return;
+            }
+
+            if (students[studentNumber]) {
+                const studentName = students[studentNumber];
+                currentStudent = { number: studentNumber, name: studentName };
+                
+                // Show student info
+                document.getElementById('studentName').textContent = studentName;
+                document.getElementById('studentNum').textContent = studentNumber;
+                document.getElementById('studentInfo').classList.remove('hidden');
+                
+                // Generate certificate
+                generateCertificate(studentName);
+                
+                messageDiv.innerHTML = '<div class="success">Verification successful! Drag your name to the perfect position and click download.</div>';
+            } else {
+                messageDiv.innerHTML = '<div class="error">Student number not found. Please check and try again.</div>';
+                document.getElementById('studentInfo').classList.add('hidden');
+                document.getElementById('certificateContainer').classList.add('hidden');
+            }
+        }
+
+        function generateCertificate(studentName) {
+            const certificateTemplate = localStorage.getItem('certificateTemplate');
+            
+            if (!certificateTemplate) {
+                document.getElementById('message').innerHTML = '<div class="error">No certificate template available. Please contact the administrator.</div>';
+                return;
+            }
+
+            // Show the certificate preview with draggable name
+            const previewImg = document.getElementById('certificatePreview');
+            const draggableName = document.getElementById('draggableName');
+            
+            previewImg.src = certificateTemplate;
+            draggableName.textContent = studentName.toUpperCase();
+            
+            previewImg.onload = function() {
+                // Show the certificate container
+                document.getElementById('certificateContainer').classList.remove('hidden');
+                
+                // Position the draggable name initially (center of image)
+                const imgRect = previewImg.getBoundingClientRect();
+                const containerRect = previewImg.parentElement.getBoundingClientRect();
+                
+                draggableName.style.display = 'block';
+                draggableName.style.left = (imgRect.width / 2 - draggableName.offsetWidth / 2) + 'px';
+                draggableName.style.top = (imgRect.height * 0.42) + 'px'; // Default position
+                
+                // Initialize mobile-friendly drag system
+                initializeMobileDrag(draggableName);
+                
+                // Set up font slider
+                setupFontSlider();
+            };
+        }
+        
+        function initializeMobileDrag(element) {
+            // Create mobile-friendly drag system
+            const dragSystem = new MobileDrag({
+                requireDragHandle: true,   // Drag from handle only for better mobile UX
+                updatePositionOnEnd: true, // Commit final left/top after drag
+                getPositionContainer: (el) => el.parentElement,
+                hapticFeedback: true,      // Enable vibration on mobile
+                onDragStart: (el, coords) => {
+                    console.log('🎯 Drag started on name element');
+                    document.getElementById('message').innerHTML = '<div style="background: #e3f2fd; color: #1976d2; padding: 10px; border-radius: 5px;">📱 Dragging name... Release to position!</div>';
+                },
+                onDragEnd: (el, coords, wasDropped) => {
+                    // Clamp to stay within certificate image bounds
+                    const img = document.getElementById('certificatePreview');
+                    const maxLeft = img.offsetWidth - el.offsetWidth;
+                    const maxTop = img.offsetHeight - el.offsetHeight;
+                    const left = Math.max(0, Math.min(parseInt(el.style.left) || 0, Math.max(0, maxLeft)));
+                    const top = Math.max(0, Math.min(parseInt(el.style.top) || 0, Math.max(0, maxTop)));
+                    el.style.left = left + 'px';
+                    el.style.top = top + 'px';
+
+                    console.log('🏁 Drag ended');
+                    setTimeout(() => {
+                        document.getElementById('message').innerHTML = '';
+                    }, 2000);
+                },
+                onDragMove: (el, coords) => {
+                    // Optional visual feedback or live clamping could go here
+                }
+            });
+            
+            // Add drag handle below the name element
+            dragSystem.addDragHandle(element, 'below-center');
+            
+            console.log('📱 Mobile drag system initialized for certificate name');
+        }
+        
+        function setupFontSlider() {
+            const fontSlider = document.getElementById('fontSlider');
+            const fontValue = document.getElementById('fontValue');
+            const draggableName = document.getElementById('draggableName');
+            
+            fontSlider.addEventListener('input', function() {
+                const fontSize = this.value + 'px';
+                fontValue.textContent = fontSize;
+                draggableName.style.fontSize = fontSize;
+            });
+        }
+        
+        function resetPosition() {
+            const draggableName = document.getElementById('draggableName');
+            const previewImg = document.getElementById('certificatePreview');
+            
+            draggableName.style.left = (previewImg.offsetWidth / 2 - draggableName.offsetWidth / 2) + 'px';
+            draggableName.style.top = (previewImg.offsetHeight * 0.42) + 'px';
+        }
+        
+        function generateFinalCertificate() {
+            const certificateTemplate = localStorage.getItem('certificateTemplate');
+            const draggableName = document.getElementById('draggableName');
+            const previewImg = document.getElementById('certificatePreview');
+            
+            const canvas = document.getElementById('certificateCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                // Draw the certificate template
+                ctx.drawImage(img, 0, 0);
+                
+                // Calculate the actual position on the full-size canvas
+                const scaleX = img.width / previewImg.offsetWidth;
+                const scaleY = img.height / previewImg.offsetHeight;
+                
+                const nameX = (parseInt(draggableName.style.left) + draggableName.offsetWidth / 2) * scaleX;
+                const nameY = (parseInt(draggableName.style.top) + draggableName.offsetHeight / 2) * scaleY;
+                
+                // Get the selected font size from the slider
+                const selectedFontSize = document.getElementById('fontSlider').value;
+                const finalFontSize = Math.round(selectedFontSize * scaleX); // Scale font size for full-size certificate
+                
+                // Set up text properties
+                ctx.font = `bold ${finalFontSize}px Arial`;
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const studentNameUpper = currentStudent.name.toUpperCase();
+                const textMetrics = ctx.measureText(studentNameUpper);
+                const textWidth = textMetrics.width;
+                
+                // Create a clean background for the name
+                ctx.fillStyle = '#FFFFFF';
+                const padding = 25;
+                const bgHeight = 40;
+                ctx.fillRect(
+                    nameX - (textWidth / 2) - padding,
+                    nameY - (bgHeight / 2),
+                    textWidth + (padding * 2),
+                    bgHeight
+                );
+                
+                // Draw the name
+                ctx.fillStyle = '#000000';
+                ctx.fillText(studentNameUpper, nameX, nameY);
+                
+                // Draw the underline (the missing dash)
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3; // Make it thick enough to be visible
+                ctx.beginPath();
+                const underlineY = nameY + (finalFontSize * 0.4); // Position below the text
+                const underlineLength = textWidth + 20; // Slightly wider than text
+                ctx.moveTo(nameX - (underlineLength / 2), underlineY);
+                ctx.lineTo(nameX + (underlineLength / 2), underlineY);
+                ctx.stroke();
+                
+                // Download the certificate
+                downloadCertificate();
+            };
+            
+            img.src = certificateTemplate;
+        }
+
+        function downloadCertificate() {
+            if (!currentStudent) return;
+            
+            const canvas = document.getElementById('certificateCanvas');
+            const link = document.createElement('a');
+            link.download = `Certificate_${currentStudent.name}_${currentStudent.number}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            
+            // Log the download
+            logDownload(currentStudent.name, currentStudent.number);
+        }
+
+        function logDownload(name, number) {
+            const downloads = JSON.parse(localStorage.getItem('downloadLogs') || '[]');
+            downloads.push({
+                name: name,
+                number: number,
+                timestamp: new Date().toLocaleString()
+            });
+            localStorage.setItem('downloadLogs', JSON.stringify(downloads));
+        }
+
+        // Allow Enter key to trigger verification
+        document.getElementById('studentNumber').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verifyStudent();
+            }
+        });
+    </script>
+</body>
+</html>

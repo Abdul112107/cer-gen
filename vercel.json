@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "env": {
+    "NODE_ENV": "production",
+    "ADMIN_USERNAME": "leo",
+    "ADMIN_PASSWORD": "leodas"
+  },
+  "functions": {
+    "api/server.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/api/server"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/server"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/server"
+    },
+    {
+      "source": "/admin-dashboard",
+      "destination": "/api/server"
+    },
+    {
+      "source": "/verify",
+      "destination": "/api/server"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/api/server"
+    }
+  ]
+}

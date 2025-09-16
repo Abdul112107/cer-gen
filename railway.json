@@ -1,0 +1,12 @@
+{
+  "build": {
+    "command": "npm install"
+  },
+  "start": {
+    "command": "node server.js"
+  },
+  "environment": {
+    "NODE_ENV": "production",
+    "PORT": "$PORT"
+  }
+}

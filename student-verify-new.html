@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Verification - Multi Event</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Certificate Verification</h1>
+        
+        <div id="eventSelection" class="form-group">
+            <h2>📅 Select Event</h2>
+            <p style="color: #666; margin-bottom: 1rem;">Choose the event you attended:</p>
+            <div id="eventsList" style="display: grid; gap: 1rem;">
+                <!-- Events will be loaded here -->
+            </div>
+        </div>
+
+        <div id="verificationForm" class="hidden">
+            <h2 id="selectedEventTitle">Event Selected</h2>
+            <p id="selectedEventDesc" style="color: #666; margin-bottom: 1.5rem;"></p>
+            
+            <div class="form-group">
+                <label for="studentNumber">Enter your student number:</label>
+                <input type="text" id="studentNumber" placeholder="e.g., 310624243001" required>
+            </div>
+            <button onclick="verifyStudent()" class="btn">Verify & Download Certificate</button>
+            <button onclick="goBack()" class="btn btn-secondary" style="margin-top: 10px;">← Back to Event Selection</button>
+        </div>
+
+        <div id="studentInfo" class="student-info hidden">
+            <h3>Student Information</h3>
+            <p><strong>Event:</strong> <span id="studentEvent"></span></p>
+            <p><strong>Name:</strong> <span id="studentName"></span></p>
+            <p><strong>Number:</strong> <span id="studentNum"></span></p>
+        </div>
+
+        <div id="certificateContainer" class="certificate-container hidden">
+            <h2>Your Certificate Preview</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 1rem;">🎯 <strong>Hold and drag the circle handle</strong> to position your name perfectly, then download!</p>
+            <div class="certificate-display" style="position: relative; display: inline-block;">
+                <canvas id="certificateCanvas" style="display: none;"></canvas>
+                <img id="certificatePreview" class="certificate-image" alt="Certificate Preview" style="max-width: 100%; height: auto;">
+                <div id="draggableName" class="draggable" style="
+                    position: absolute;
+                    background: transparent;
+                    padding: 8px 15px;
+                    border: 2px dashed rgba(0,0,0,0.3);
+                    border-radius: 4px;
+                    font-weight: bold;
+                    font-size: 18px;
+                    color: #000;
+                    text-align: center;
+                    user-select: none;
+                    z-index: 10;
+                    display: none;
+                ">STUDENT NAME
+                    <div class="drag-handle" style="
+                        position: absolute;
+                        right: -25px;
+                        top: 50%;
+                        transform: translateY(-50%);
+                        width: 20px;
+                        height: 20px;
+                        background: #4A9B8E;
+                        border-radius: 50%;
+                        cursor: grab;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                        color: white;
+                        font-size: 12px;
+                        font-weight: bold;
+                    ">⋮⋮</div>
+                </div>
+            </div>
+            <div style="margin-top: 1rem; text-align: center;">
+                <div class="form-group" style="margin-bottom: 1rem; display: inline-block; margin-right: 2rem;">
+                    <label for="fontSlider" style="display: block; margin-bottom: 0.5rem;">📏 Font Size:</label>
+                    <input type="range" id="fontSlider" min="12" max="48" value="18" step="2" style="width: 150px; margin-right: 10px;">
+                    <span id="fontValue" style="font-weight: bold;">18px</span>
+                </div>
+                <br>
+                <button onclick="generateFinalCertificate()" class="btn">✅ Position looks good - Download Certificate</button>
+                <button onclick="resetPosition()" class="btn btn-secondary">🔄 Reset Position</button>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        let currentEvent = null;
+        let currentStudent = null;
+        let events = {};
+
+        async function loadEvents() {
+            console.log('🔄 Loading events...');
+            
+            // First try the API
+            try {
+                const response = await fetch('/api/events');
+                if (!response.ok) throw new Error('API response not ok');
+                const eventsData = await response.json();
+                
+                if (eventsData && eventsData.events && Object.keys(eventsData.events).length > 0) {
+                    console.log('✅ Got events from API');
+                    events = eventsData.events;
+                    renderEvents();
+                    return;
+                }
+            } catch (error) {
+                console.log('⚠️ API failed, trying localStorage fallback:', error);
+            }
+            
+            // Try localStorage fallback (events created by admin)
+            try {
+                const storedEvents = localStorage.getItem('events');
+                if (storedEvents) {
+                    const storedData = JSON.parse(storedEvents);
+                    if (storedData.events && Object.keys(storedData.events).length > 0) {
+                        console.log('✅ Got events from localStorage (admin-created)');
+                        events = storedData.events;
+                        
+                        // Add sample certificates to admin-created events if they don't have them
+                        Object.values(events).forEach(event => {
+                            if (!event.certificate) {
+                                event.certificate = createSampleCertificate();
+                            }
+                        });
+                        
+                        renderEvents();
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.log('⚠️ localStorage fallback failed:', error);
+            }
+            
+            renderEvents();
+        }
+        
+        function createSampleCertificate() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 800;
+                canvas.height = 600;
+                const ctx = canvas.getContext('2d');
+                
+                // Background
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 800, 600);
+                
+                // Border
+                ctx.strokeStyle = '#4A9B8E';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(20, 20, 760, 560);
+                
+                // Inner border
+                ctx.strokeStyle = '#1B2951';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(40, 40, 720, 520);
+                
+                // Title
+                ctx.fillStyle = '#1B2951';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('CERTIFICATE OF COMPLETION', 400, 120);
+                
+                // Subtitle
+                ctx.fillStyle = '#4A9B8E';
+                ctx.font = '24px Arial';
+                ctx.fillText('This is to certify that', 400, 180);
+                
+                // Name area
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 36px Arial';
+                ctx.fillText('[STUDENT NAME]', 400, 250);
+                
+                // Completion text
+                ctx.fillStyle = '#4A9B8E';
+                ctx.font = '24px Arial';
+                ctx.fillText('has successfully completed the', 400, 320);
+                
+                // Event name
+                ctx.fillStyle = '#1B2951';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText('[EVENT NAME]', 400, 380);
+                
+                // Footer
+                ctx.fillStyle = '#666666';
+                ctx.font = '18px Arial';
+                ctx.fillText('Date: _______________', 250, 480);
+                ctx.fillText('Instructor: _______________', 550, 480);
+                
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                console.log('Could not generate sample certificate:', e);
+                return null;
+            }
+        }
+        
+        function renderEvents() {
+            const eventsList = document.getElementById('eventsList');
+            eventsList.innerHTML = '';
+
+            if (Object.keys(events).length === 0) {
+                eventsList.innerHTML = '<p style="color: #dc3545;">No events available. Please contact the administrator.</p>';
+                return;
+            }
+            
+            console.log('🎉 Rendering', Object.keys(events).length, 'events');
+
+            Object.values(events).forEach(event => {
+                const eventCard = document.createElement('div');
+                eventCard.className = 'event-card';
+                eventCard.style.cssText = `
+                    border: 2px solid #ddd;
+                    border-radius: 8px;
+                    padding: 1.5rem;
+                    cursor: pointer;
+                    transition: all 0.3s;
+                    background: white;
+                    margin-bottom: 1rem;
+                `;
+                
+                eventCard.innerHTML = `
+                    <h3 style="margin: 0 0 0.5rem 0; color: #333;">${event.name}</h3>
+                    <p style="color: #666; margin: 0 0 1rem 0;">${event.description}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <small style="color: #888;">📊 ${Object.keys(event.database || {}).length} registered students</small>
+                        <div style="color: ${event.certificate ? '#28a745' : '#dc3545'};">
+                            ${event.certificate ? '✅ Certificate Available' : '❌ No Certificate'}
+                        </div>
+                    </div>
+                `;
+                
+                eventCard.addEventListener('click', () => selectEvent(event));
+                eventCard.addEventListener('mouseenter', () => {
+                    eventCard.style.borderColor = '#667eea';
+                    eventCard.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.2)';
+                });
+                eventCard.addEventListener('mouseleave', () => {
+                    eventCard.style.borderColor = '#ddd';
+                    eventCard.style.boxShadow = 'none';
+                });
+                
+                eventsList.appendChild(eventCard);
+            });
+        }
+
+        function selectEvent(event) {
+            if (!event.certificate) {
+                showMessage('This event does not have a certificate template yet. Please contact the administrator.', 'error');
+                return;
+            }
+
+            currentEvent = event;
+            
+            document.getElementById('eventSelection').classList.add('hidden');
+            document.getElementById('verificationForm').classList.remove('hidden');
+            document.getElementById('selectedEventTitle').textContent = event.name;
+            document.getElementById('selectedEventDesc').textContent = event.description;
+            
+            // Clear previous data
+            document.getElementById('studentNumber').value = '';
+            document.getElementById('studentInfo').classList.add('hidden');
+            document.getElementById('certificateContainer').classList.add('hidden');
+        }
+
+        function goBack() {
+            document.getElementById('eventSelection').classList.remove('hidden');
+            document.getElementById('verificationForm').classList.add('hidden');
+            document.getElementById('studentInfo').classList.add('hidden');
+            document.getElementById('certificateContainer').classList.add('hidden');
+            currentEvent = null;
+            currentStudent = null;
+        }
+
+        function verifyStudent() {
+            const studentNumber = document.getElementById('studentNumber').value.trim();
+            const messageDiv = document.getElementById('message');
+            
+            if (!studentNumber) {
+                messageDiv.innerHTML = '<div class="error">Please enter your student number.</div>';
+                return;
+            }
+
+            if (!currentEvent) {
+                messageDiv.innerHTML = '<div class="error">No event selected.</div>';
+                return;
+            }
+
+            const studentName = currentEvent.database[studentNumber];
+            
+            if (studentName) {
+                currentStudent = { 
+                    number: studentNumber, 
+                    name: studentName,
+                    eventId: currentEvent.id,
+                    eventName: currentEvent.name
+                };
+                
+                // Show student info
+                document.getElementById('studentEvent').textContent = currentEvent.name;
+                document.getElementById('studentName').textContent = studentName;
+                document.getElementById('studentNum').textContent = studentNumber;
+                document.getElementById('studentInfo').classList.remove('hidden');
+                
+                // Generate certificate
+                generateCertificate(studentName);
+                
+                messageDiv.innerHTML = '<div class="success">Verification successful! Drag your name to the perfect position and click download.</div>';
+            } else {
+                messageDiv.innerHTML = `<div class="error">Student number not found in ${currentEvent.name} database. Please check and try again.</div>`;
+                document.getElementById('studentInfo').classList.add('hidden');
+                document.getElementById('certificateContainer').classList.add('hidden');
+            }
+        }
+
+        function generateCertificate(studentName) {
+            if (!currentEvent || !currentEvent.certificate) {
+                document.getElementById('message').innerHTML = '<div class="error">No certificate template available for this event.</div>';
+                return;
+            }
+
+            // Show the certificate preview with draggable name
+            const previewImg = document.getElementById('certificatePreview');
+            const draggableName = document.getElementById('draggableName');
+            
+            previewImg.src = currentEvent.certificate;
+            
+            // Set the student name and recreate the drag handle
+            draggableName.innerHTML = `${studentName.toUpperCase()}
+                <div class="drag-handle" style="
+                    position: absolute;
+                    right: -25px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    width: 20px;
+                    height: 20px;
+                    background: #4A9B8E;
+                    border-radius: 50%;
+                    cursor: grab;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                    color: white;
+                    font-size: 12px;
+                    font-weight: bold;
+                    z-index: 20;
+                ">⋮⋮</div>`;
+            
+            previewImg.onload = function() {
+                // Show the certificate container
+                document.getElementById('certificateContainer').classList.remove('hidden');
+                
+                // Position the draggable name initially (center of image)
+                draggableName.style.display = 'block';
+                
+                // Wait a bit for the element to be rendered, then position it
+                setTimeout(() => {
+                    const imgWidth = previewImg.offsetWidth;
+                    const imgHeight = previewImg.offsetHeight;
+                    const nameWidth = draggableName.offsetWidth;
+                    const nameHeight = draggableName.offsetHeight;
+                    
+                    draggableName.style.left = (imgWidth / 2 - nameWidth / 2) + 'px';
+                    draggableName.style.top = (imgHeight * 0.42) + 'px'; // Default position
+                    
+                    // Make sure the drag handle is visible
+                    const dragHandle = draggableName.querySelector('.drag-handle');
+                    if (dragHandle) {
+                        dragHandle.style.display = 'flex';
+                    }
+                    
+                    // Initialize drag system
+                    initializeMobileDrag(draggableName);
+                }, 100);
+                
+                // Set up font slider
+                setupFontSlider();
+            };
+        }
+        
+        // Simple drag implementation - only works when holding the drag handle
+        function initializeMobileDrag(element) {
+            const dragHandle = element.querySelector('.drag-handle');
+            let isDragging = false;
+            let startX, startY, startLeft, startTop;
+            
+            // Mouse events
+            dragHandle.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', stopDrag);
+            
+            // Touch events for mobile
+            dragHandle.addEventListener('touchstart', startDrag);
+            document.addEventListener('touchmove', drag);
+            document.addEventListener('touchend', stopDrag);
+            
+            function startDrag(e) {
+                isDragging = true;
+                dragHandle.style.cursor = 'grabbing';
+                
+                const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+                
+                startX = clientX;
+                startY = clientY;
+                startLeft = parseInt(element.style.left) || 0;
+                startTop = parseInt(element.style.top) || 0;
+                
+                e.preventDefault();
+            }
+            
+            function drag(e) {
+                if (!isDragging) return;
+                
+                const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+                
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+                
+                let newLeft = startLeft + deltaX;
+                let newTop = startTop + deltaY;
+                
+                // Keep within image bounds
+                const img = document.getElementById('certificatePreview');
+                const maxLeft = img.offsetWidth - element.offsetWidth;
+                const maxTop = img.offsetHeight - element.offsetHeight;
+                
+                newLeft = Math.max(0, Math.min(newLeft, Math.max(0, maxLeft)));
+                newTop = Math.max(0, Math.min(newTop, Math.max(0, maxTop)));
+                
+                element.style.left = newLeft + 'px';
+                element.style.top = newTop + 'px';
+                
+                e.preventDefault();
+            }
+            
+            function stopDrag() {
+                isDragging = false;
+                dragHandle.style.cursor = 'grab';
+            }
+        }
+        
+        function setupFontSlider() {
+            const fontSlider = document.getElementById('fontSlider');
+            const fontValue = document.getElementById('fontValue');
+            const draggableName = document.getElementById('draggableName');
+            
+            fontSlider.addEventListener('input', function() {
+                const fontSize = this.value + 'px';
+                fontValue.textContent = fontSize;
+                draggableName.style.fontSize = fontSize;
+            });
+        }
+        
+        function resetPosition() {
+            const draggableName = document.getElementById('draggableName');
+            const previewImg = document.getElementById('certificatePreview');
+            
+            draggableName.style.left = (previewImg.offsetWidth / 2 - draggableName.offsetWidth / 2) + 'px';
+            draggableName.style.top = (previewImg.offsetHeight * 0.42) + 'px';
+        }
+        
+        function generateFinalCertificate() {
+            if (!currentEvent || !currentEvent.certificate) return;
+            
+            const draggableName = document.getElementById('draggableName');
+            const previewImg = document.getElementById('certificatePreview');
+            
+            const canvas = document.getElementById('certificateCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                // Draw the certificate template
+                ctx.drawImage(img, 0, 0);
+                
+                // Calculate the actual position on the full-size canvas
+                const scaleX = img.width / previewImg.offsetWidth;
+                const scaleY = img.height / previewImg.offsetHeight;
+                
+                const nameX = (parseInt(draggableName.style.left) + draggableName.offsetWidth / 2) * scaleX;
+                const nameY = (parseInt(draggableName.style.top) + draggableName.offsetHeight / 2) * scaleY;
+                
+                // Get the selected font size from the slider
+                const selectedFontSize = document.getElementById('fontSlider').value;
+                const finalFontSize = Math.round(selectedFontSize * scaleX); // Scale font size for full-size certificate
+                
+                // Set up text properties
+                ctx.font = `bold ${finalFontSize}px Arial`;
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const studentNameUpper = currentStudent.name.toUpperCase();
+                
+                // Draw the name without any background or border - clean and simple
+                ctx.fillText(studentNameUpper, nameX, nameY);
+                
+                // Note: Underline removed to keep certificate clean as designed by admin
+                
+                // Download the certificate
+                downloadCertificate();
+            };
+            
+            img.src = currentEvent.certificate;
+        }
+
+        function downloadCertificate() {
+            if (!currentStudent) return;
+            
+            const canvas = document.getElementById('certificateCanvas');
+            const link = document.createElement('a');
+            link.download = `${currentStudent.eventName}_Certificate_${currentStudent.name}_${currentStudent.number}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            
+            // Log the download
+            logDownload(currentStudent.name, currentStudent.number, currentStudent.eventId);
+        }
+
+        async function logDownload(name, number, eventId) {
+            try {
+                // Log download via API
+                await fetch('/api/log-download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        number: number,
+                        eventId: eventId
+                    })
+                });
+                
+                // Also log student details
+                await fetch('/api/student-details', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        studentName: name,
+                        studentNumber: number,
+                        eventId: eventId,
+                        eventName: currentStudent.eventName,
+                        action: 'certificate_downloaded',
+                        details: {
+                            downloadedCertificate: true,
+                            certificateFileName: `${currentStudent.eventName}_Certificate_${name}_${number}.png`
+                        }
+                    })
+                });
+            } catch (error) {
+                console.error('Error logging download:', error);
+                // Don't show error to user as certificate was still downloaded successfully
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type === 'success' ? 'success' : 'error'}">${text}</div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        // Allow Enter key to trigger verification
+        document.getElementById('studentNumber').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verifyStudent();
+            }
+        });
+
+        // Check for direct event link and handle URL parameters
+        function checkDirectEventLink() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const eventParam = urlParams.get('event');
+            
+            if (eventParam) {
+                // Direct link to specific event - wait for events to load then auto-select
+                const checkAndSelect = () => {
+                    if (events && events[eventParam]) {
+                        selectEvent(events[eventParam]);
+                    } else {
+                        // Event not found, show error
+                        setTimeout(() => {
+                            if (Object.keys(events).length > 0) {
+                                showMessage('The requested event was not found. Please select an event from the list.', 'error');
+                            }
+                        }, 500);
+                    }
+                };
+                
+                // If events are already loaded, select immediately
+                if (Object.keys(events).length > 0) {
+                    checkAndSelect();
+                } else {
+                    // Otherwise wait for events to load
+                    setTimeout(checkAndSelect, 1000);
+                }
+            }
+        }
+        
+        // Load events on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadEvents().then(() => {
+                // After events are loaded, check for direct event link
+                checkDirectEventLink();
+            });
+        });
+    </script>
+</body>
+</html>

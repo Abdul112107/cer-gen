@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Certificate Generator</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/animations.css">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4A9B8E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CertGen Admin">
+    
+    <!-- GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+    <!-- Animated Background Elements -->
+    <div class="background-elements">
+        <div class="floating-shape shape-1 parallax-element" data-speed="0.2"></div>
+        <div class="floating-shape shape-2 parallax-element" data-speed="0.3"></div>
+        <div class="floating-shape shape-3 parallax-element" data-speed="0.1"></div>
+    </div>
+    
+    <div class="container modern-container glass card-interactive">
+        <!-- Back Button -->
+        <div class="back-nav scroll-reveal">
+            <a href="index.html" class="back-btn magnetic-btn">
+                <span class="back-arrow">←</span>
+                <span>Back to Home</span>
+            </a>
+        </div>
+        
+        <!-- Login Header -->
+        <div class="login-header scroll-reveal">
+            <div class="login-icon animate-float">🔐</div>
+            <h1 class="login-title">
+                <span class="black-text">Admin Portal</span>
+            </h1>
+            <p class="login-subtitle scroll-reveal-left" style="color: #000000;">Secure access to your dashboard</p>
+        </div>
+        
+        <!-- Login Form -->
+        <form id="loginForm" class="modern-form scroll-reveal-right">
+            <div class="form-group modern-input-group stagger-item">
+                <label for="username" class="modern-label">Username</label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" name="username" class="modern-input no-icon" placeholder="Enter your username" required>
+                </div>
+            </div>
+            
+            <div class="form-group modern-input-group stagger-item">
+                <label for="password" class="modern-label">Password</label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" name="password" class="modern-input no-icon" placeholder="Enter your password" required>
+                    <button type="button" class="toggle-password" id="togglePassword">👁️</button>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-modern login-btn magnetic-btn ripple stagger-item" id="loginBtn">
+                <span class="btn-text">Access Dashboard</span>
+                <span class="btn-spinner hidden">⏳</span>
+            </button>
+        </form>
+        
+        <div id="message"></div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="js/animations.js"></script>
+
+    <script>
+        // Initialize page animations
+        document.addEventListener('DOMContentLoaded', () => {
+            initLoginAnimations();
+        });
+        
+        function initLoginAnimations() {
+            // Add stagger animation to form elements
+            const staggerItems = document.querySelectorAll('.stagger-item');
+            setTimeout(() => {
+                if (window.animationEngine) {
+                    window.animationEngine.staggerAnimation(staggerItems, 0.1);
+                }
+            }, 500);
+            
+            // Password toggle functionality
+            const togglePassword = document.getElementById('togglePassword');
+            const passwordInput = document.getElementById('password');
+            
+            togglePassword.addEventListener('click', () => {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                togglePassword.textContent = type === 'password' ? '👁️' : '🙈';
+            });
+            
+            // Add ripple effects to buttons
+            const rippleButtons = document.querySelectorAll('.ripple');
+            rippleButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    if (window.animationEngine) {
+                        window.animationEngine.createRippleEffect(button, e);
+                    }
+                });
+            });
+        }
+        
+        // Enhanced login form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const messageDiv = document.getElementById('message');
+            const loginBtn = document.getElementById('loginBtn');
+            const btnText = loginBtn.querySelector('.btn-text');
+            const btnSpinner = loginBtn.querySelector('.btn-spinner');
+            
+            // Show loading state
+            if (window.animationEngine) {
+                window.animationEngine.morphButton(loginBtn, '');
+            }
+            btnText.classList.add('hidden');
+            btnSpinner.classList.remove('hidden');
+            loginBtn.disabled = true;
+            
+            // Simulate loading delay for better UX
+            setTimeout(() => {
+                // Simple authentication (in production, use secure authentication)
+                if (username === 'leo' && password === 'leodas') {
+                    
+                    localStorage.setItem('adminLoggedIn', 'true');
+                    localStorage.setItem('adminUsername', username);
+                    
+                    // Success animation
+                    btnSpinner.classList.add('hidden');
+                    btnText.textContent = 'Success! \u2713';
+                    btnText.classList.remove('hidden');
+                    loginBtn.style.background = 'linear-gradient(135deg, #00c58e 0%, #00dc82 100%)';
+                    
+                    messageDiv.innerHTML = '<div class="success animate-pulse">Login successful! Redirecting...</div>';
+                    
+                    setTimeout(() => {
+                        // Page transition effect
+                        if (window.animationEngine) {
+                            window.animationEngine.navigateWithTransition('admin-dashboard-new.html');
+                        } else {
+                            window.location.href = 'admin-dashboard-new.html';
+                        }
+                    }, 1500);
+                    
+                } else {
+                    // Error animation
+                    btnSpinner.classList.add('hidden');
+                    btnText.textContent = 'Access Dashboard';
+                    btnText.classList.remove('hidden');
+                    loginBtn.disabled = false;
+                    
+                    messageDiv.innerHTML = '<div class="error shake">Invalid credentials. Please try again.</div>';
+                    
+                    // Shake animation for error
+                    const form = document.getElementById('loginForm');
+                    form.classList.add('shake');
+                    setTimeout(() => form.classList.remove('shake'), 500);
+                }
+            }, 1000);
+        });
+
+        // Check if already logged in
+        if (localStorage.getItem('adminLoggedIn') === 'true') {
+            if (window.animationEngine) {
+                window.animationEngine.navigateWithTransition('admin-dashboard-new.html');
+            } else {
+                window.location.href = 'admin-dashboard-new.html';
+            }
+        }
+        
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    const registration = await navigator.serviceWorker.register('/sw.js');
+                    console.log('📱 PWA: Service Worker registered successfully:', registration.scope);
+                    
+                    // Check for updates
+                    registration.addEventListener('updatefound', () => {
+                        console.log('📱 PWA: New version available!');
+                    });
+                } catch (error) {
+                    console.error('📱 PWA: Service Worker registration failed:', error);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

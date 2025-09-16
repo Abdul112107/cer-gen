@@ -1,0 +1,19 @@
+name: certificate-generator
+services:
+- name: web
+  source_dir: /
+  github:
+    branch: main
+    deploy_on_push: true
+  run_command: node server.js
+  environment_slug: node-js
+  instance_count: 1
+  instance_size_slug: basic-xxs
+  envs:
+  - key: NODE_ENV
+    value: production
+  - key: ADMIN_USERNAME
+    value: leo
+  - key: ADMIN_PASSWORD
+    value: leodas
+  http_port: 8080

@@ -1,0 +1,41 @@
+{
+  "name": "certificate-generator",
+  "version": "1.0.0",
+  "description": "A simple certificate generation and verification system with persistent data storage",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "echo No build step required for this project",
+    "test": "echo No tests specified",
+    "lint": "echo No linting configured",
+    "deploy-check": "node deploy.js",
+    "postinstall": "echo Dependencies installed successfully"
+  },
+  "keywords": [
+    "certificate",
+    "generator",
+    "student",
+    "verification",
+    "education",
+    "web-app"
+  ],
+  "author": "Admin",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "serverless-http": "^3.2.0"
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/certificate-generator.git"
+  },
+  "homepage": "https://certificate-generator.vercel.app"
+}

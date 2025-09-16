@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Position Adjuster</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Certificate Name Position Adjuster</h1>
+        <p>Use this tool to find the perfect position for the student name on your certificate.</p>
+        
+        <div class="form-group">
+            <label>Test with Student Name:</label>
+            <select id="testStudent">
+                <option value="Aakash">Aakash</option>
+                <option value="Aaliya">Aaliya</option>
+                <option value="Abdul Rahman N" selected>Abdul Rahman N</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Vertical Position (% from top):</label>
+            <input type="range" id="positionSlider" min="20" max="80" value="42" step="1">
+            <span id="positionValue">42%</span>
+        </div>
+        
+        <div class="form-group">
+            <label>Font Size:</label>
+            <input type="range" id="fontSlider" min="16" max="48" value="28" step="2">
+            <span id="fontValue">28px</span>
+        </div>
+        
+        <button onclick="testPosition()" class="btn">Test Position</button>
+        <button onclick="savePosition()" class="btn btn-secondary">Save & Apply</button>
+        
+        <div id="previewContainer" class="certificate-container hidden">
+            <h3>Preview:</h3>
+            <canvas id="previewCanvas"></canvas>
+        </div>
+        
+        <div id="message"></div>
+    </div>
+
+    <script>
+        const positionSlider = document.getElementById('positionSlider');
+        const fontSlider = document.getElementById('fontSlider');
+        const positionValue = document.getElementById('positionValue');
+        const fontValue = document.getElementById('fontValue');
+        
+        positionSlider.addEventListener('input', function() {
+            positionValue.textContent = this.value + '%';
+        });
+        
+        fontSlider.addEventListener('input', function() {
+            fontValue.textContent = this.value + 'px';
+        });
+        
+        function testPosition() {
+            const certificateTemplate = localStorage.getItem('certificateTemplate');
+            if (!certificateTemplate) {
+                document.getElementById('message').innerHTML = '<div class="error">Please upload a certificate template in admin dashboard first.</div>';
+                return;
+            }
+            
+            const canvas = document.getElementById('previewCanvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            const studentName = document.getElementById('testStudent').value;
+            const position = parseInt(positionSlider.value) / 100;
+            const fontSize = parseInt(fontSlider.value);
+            
+            img.onload = function() {
+                // Scale down for preview
+                const scale = Math.min(400 / img.width, 300 / img.height);
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                
+                // Draw scaled certificate
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                
+                // Add name with current settings
+                const centerX = canvas.width / 2;
+                const nameY = canvas.height * position;
+                const scaledFontSize = fontSize * scale;
+                
+                ctx.font = `bold ${scaledFontSize}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const studentNameUpper = studentName.toUpperCase();
+                const textMetrics = ctx.measureText(studentNameUpper);
+                const textWidth = textMetrics.width;
+                
+                // Background
+                ctx.fillStyle = '#FFFFFF';
+                const padding = 15 * scale;
+                const bgHeight = scaledFontSize + 6;
+                ctx.fillRect(
+                    centerX - (textWidth / 2) - padding,
+                    nameY - (bgHeight / 2),
+                    textWidth + (padding * 2),
+                    bgHeight
+                );
+                
+                // Name
+                ctx.fillStyle = '#000000';
+                ctx.fillText(studentNameUpper, centerX, nameY);
+                
+                // Note: Underline removed to keep certificate clean as designed by admin
+                
+                document.getElementById('previewContainer').classList.remove('hidden');
+            };
+            
+            img.src = certificateTemplate;
+        }
+        
+        function savePosition() {
+            const settings = {
+                position: parseInt(positionSlider.value) / 100,
+                fontSize: parseInt(fontSlider.value)
+            };
+            
+            localStorage.setItem('certificateSettings', JSON.stringify(settings));
+            document.getElementById('message').innerHTML = '<div class="success">Settings saved! Students will now see names at this position.</div>';
+        }
+    </script>
+</body>
+</html>

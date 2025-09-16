@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Admin Dashboard - Certificate Generator</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Dashboard specific styles with home page color palette */
+        body {
+            background: linear-gradient(135deg, #1B2951 0%, #4A9B8E 50%, #F9F3D9 100%) !important;
+        }
+
+        .admin-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-radius: 24px;
+            padding: 3rem;
+        }
+
+        .admin-nav {
+            background: linear-gradient(135deg, #1B2951, #4A9B8E);
+            color: white;
+            padding: 2rem;
+            border-radius: 20px;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 30px rgba(27, 41, 81, 0.3);
+        }
+
+        .admin-nav h1 {
+            color: white;
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .tab-container {
+            margin-bottom: 3rem;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding: 0.5rem;
+            background: rgba(74, 155, 142, 0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-button {
+            padding: 1rem 1.5rem;
+            background: transparent;
+            color: #4A9B8E;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .tab-button:hover::before {
+            left: 100%;
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #4A9B8E, #1B2951);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(74, 155, 142, 0.4);
+        }
+
+        .event-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(74, 155, 142, 0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .event-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #1B2951, #4A9B8E, #6BBAA1);
+        }
+
+        .event-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(74, 155, 142, 0.2);
+        }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(74, 155, 142, 0.1);
+        }
+
+        .event-header h3 {
+            background: linear-gradient(135deg, #1B2951, #4A9B8E);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .event-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1.5rem;
+        }
+
+        .event-actions h4 {
+            color: #1B2951;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .database-preview {
+            background: rgba(74, 155, 142, 0.1);
+            backdrop-filter: blur(5px);
+            padding: 1rem;
+            border-radius: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            border: 1px solid rgba(74, 155, 142, 0.2);
+            color: #1B2951;
+        }
+
+        .form-inline {
+            display: flex;
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .form-inline .form-group {
+            flex: 1;
+        }
+
+        /* Enhanced form inputs */
+        input[type="text"], input[type="url"], textarea {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid rgba(74, 155, 142, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        input[type="text"]:focus, input[type="url"]:focus, textarea:focus {
+            outline: none;
+            border-color: #4A9B8E;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(74, 155, 142, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Enhanced buttons */
+        .btn {
+            background: linear-gradient(135deg, #4A9B8E, #1B2951);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(74, 155, 142, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, rgba(27, 41, 81, 0.1), rgba(74, 155, 142, 0.1));
+            color: #1B2951;
+            border: 2px solid rgba(27, 41, 81, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #1B2951, #4A9B8E);
+            color: white;
+            box-shadow: 0 10px 25px rgba(27, 41, 81, 0.4);
+        }
+
+        /* Statistics styling */
+        .analytics-content .event-card {
+            background: linear-gradient(135deg, rgba(74, 155, 142, 0.1), rgba(107, 186, 161, 0.1));
+        }
+
+        .log-item {
+            background: rgba(255, 255, 255, 0.8);
+            border-left: 4px solid #4A9B8E;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .log-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(74, 155, 142, 0.2);
+        }
+
+        /* Message styling */
+        .success {
+            background: linear-gradient(135deg, rgba(74, 155, 142, 0.1), rgba(107, 186, 161, 0.1));
+            color: #1B2951;
+            border: 2px solid rgba(74, 155, 142, 0.2);
+            border-radius: 12px;
+        }
+
+        .error {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.1), rgba(239, 68, 68, 0.1));
+            color: #dc2626;
+            border: 2px solid rgba(220, 38, 38, 0.2);
+            border-radius: 12px;
+        }
+
+        /* Loading animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .admin-container {
+                padding: 2rem 1.5rem;
+            }
+
+            .event-actions {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .tab-buttons {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .form-inline {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background Elements -->
+    <div class="background-elements">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+
+    <div class="container admin-container">
+        <div class="admin-nav">
+            <h1>Enhanced Certificate Generator - Admin Dashboard</h1>
+            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="showTab('events')">📅 Events</button>
+                <button class="tab-button" onclick="showTab('create')">➕ Create Event</button>
+                <button class="tab-button" onclick="showTab('analytics')">📊 Analytics</button>
+            </div>
+
+            <!-- Events Tab -->
+            <div id="events-tab" class="tab-content active">
+                <h2>Manage Events</h2>
+                <div id="eventsList">
+                    <!-- Events will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Create Event Tab -->
+            <div id="create-tab" class="tab-content">
+                <h2>Create New Event</h2>
+                <form id="createEventForm">
+                    <div class="form-group">
+                        <label for="eventName">Event Name:</label>
+                        <input type="text" id="eventName" required placeholder="e.g., CUDA Workshop">
+                    </div>
+                    <div class="form-group">
+                        <label for="eventDescription">Event Description:</label>
+                        <input type="text" id="eventDescription" required placeholder="e.g., Compute Unified Device Architecture Workshop">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="manualDatabase">Enter Student Database Manually:</label>
+                        <textarea id="manualDatabase" rows="5" placeholder="310624243001,Aakash&#10;310624243002,Aaliya&#10;310624243003,Abdul Rahman N"></textarea>
+                        <small>Format: Number,Name (one per line)</small>
+                    </div>
+                    <button type="submit" class="btn">Create Event</button>
+                </form>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="analytics-tab" class="tab-content">
+                <h2>Download Analytics</h2>
+                <div id="analyticsContent">
+                    <!-- Analytics will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        // Check if admin is logged in - redirect to login if not
+        if (localStorage.getItem('adminLoggedIn') !== 'true') {
+            window.location.href = 'admin-login.html';
+        }
+
+        let events = {};
+
+        function logout() {
+            localStorage.removeItem('adminLoggedIn');
+            window.location.href = 'admin-login.html';
+        }
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'events') loadEvents();
+            if (tabName === 'analytics') loadAnalytics();
+        }
+
+        // Load events from backend API with fallback
+        async function loadEvents() {
+            try {
+                const response = await fetch('/api/events');
+                const eventsData = await response.json();
+                events = eventsData.events || {};
+            } catch (error) {
+                console.error('API error, trying localStorage fallback:', error);
+                // Try localStorage fallback
+                const stored = localStorage.getItem('events');
+                if (stored) {
+                    try {
+                        const storedData = JSON.parse(stored);
+                        events = storedData.events || {};
+                        console.log('Using localStorage fallback');
+                    } catch (e) {
+                        console.log('localStorage data invalid, using empty events');
+                        events = {};
+                    }
+                } 
+                    
+                    console.log('Using demo events');
+                }
+            }
+
+            const eventsList = document.getElementById('eventsList');
+            eventsList.innerHTML = '';
+
+            if (Object.keys(events).length === 0) {
+                eventsList.innerHTML = '<p>No events created yet. Create your first event!</p>';
+                return;
+            }
+
+            Object.values(events).forEach(event => {
+                const eventCard = createEventCard(event);
+                eventsList.appendChild(eventCard);
+            });
+        }
+
+        function createEventCard(event) {
+            const card = document.createElement('div');
+            card.className = 'event-card';
+            
+            const studentCount = Object.keys(event.database || {}).length;
+            const downloadCount = event.downloads ? event.downloads.length : 0;
+            
+            card.innerHTML = `
+                <div class="event-header">
+                    <div>
+                        <h3>${event.name}</h3>
+                        <p style="color: #666; margin: 0;">${event.description}</p>
+                        <small>📊 ${studentCount} students • 📥 ${downloadCount} downloads</small>
+                    </div>
+                    <div>
+                        ${event.certificate ? '✅ Certificate' : '❌ No Certificate'}
+                    </div>
+                </div>
+                
+                <div class="event-actions">
+                    <div>
+                        <h4>Certificate Template</h4>
+                        <input type="file" id="cert-${event.id}" accept="image/*" onchange="uploadCertificate('${event.id}', this)">
+                        ${event.certificate ? `<div style="margin-top: 10px;"><img src="${event.certificate}" style="max-width: 200px; border: 1px solid #ddd;"></div>` : ''}
+                    </div>
+                    
+                    <div>
+                        <h4>Student Database</h4>
+                        <div class="form-inline">
+                            <div class="form-group">
+                                <input type="url" id="sheet-${event.id}" placeholder="Google Sheet CSV URL" value="${event.googleSheetUrl || ''}">
+                            </div>
+                            <button class="btn" onclick="updateDatabase('${event.id}')">Update DB</button>
+                        </div>
+                        <div class="database-preview" id="db-${event.id}">
+                            ${Object.entries(event.database || {}).map(([num, name]) => `${num}: ${name}`).join('<br>')}
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1rem; text-align: right;">
+                    <button class="btn btn-secondary" onclick="copyEventLink('${event.id}', '${event.name}')">🔗 Copy Link</button>
+                    <button class="btn btn-secondary" onclick="deleteEvent('${event.id}')">🗑️ Delete Event</button>
+                    <button class="btn" onclick="viewEventAnalytics('${event.id}')">📊 View Analytics</button>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        async function uploadCertificate(eventId, input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                showMessage('Please upload an image file (JPG, PNG, etc.)', 'error');
+                return;
+            }
+
+            showMessage('Uploading certificate...', 'info');
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    // Update the events object
+                    events[eventId].certificate = e.target.result;
+                    
+                    // Save to backend
+                    const success = await saveEvents();
+                    if (success) {
+                        // Reload events to confirm save
+                        await loadEvents();
+                        
+                        // Log teacher activity
+                        await logTeacherActivity('certificate_uploaded', eventId, {
+                            eventName: events[eventId].name,
+                            fileName: file.name,
+                            fileSize: file.size
+                        });
+                        
+                        showMessage('Certificate uploaded successfully! Students can now access it.', 'success');
+                    } else {
+                        showMessage('Failed to save certificate. Please try again.', 'error');
+                    }
+                } catch (error) {
+                    console.error('Certificate upload error:', error);
+                    showMessage('Error uploading certificate. Please try again.', 'error');
+                }
+            };
+            
+            reader.onerror = function() {
+                showMessage('Error reading file. Please try again.', 'error');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function updateDatabase(eventId) {
+            const sheetUrl = document.getElementById(`sheet-${eventId}`).value;
+            
+            if (sheetUrl) {
+                // Update Google Sheet URL
+                events[eventId].googleSheetUrl = sheetUrl;
+                
+                // Try to fetch from Google Sheet (simplified - in production use proper CORS handling)
+                fetchGoogleSheetData(sheetUrl, eventId);
+            }
+            
+            saveEvents();
+            loadEvents();
+        }
+
+        function fetchGoogleSheetData(url, eventId) {
+            // This is a simplified version - in production, you'd need proper CORS handling
+            // For now, show instructions to user
+            showMessage(`To import from Google Sheets:
+1. Make your sheet public
+2. Get the CSV export link  
+3. For now, manually copy data to the event`, 'info');
+        }
+
+        async function deleteEvent(eventId) {
+            if (confirm('Are you sure you want to delete this event?')) {
+                delete events[eventId];
+                await saveEvents();
+                await loadEvents();
+                showMessage('Event deleted successfully!', 'success');
+            }
+        }
+
+        // Save events to backend API with localStorage fallback
+        async function saveEvents() {
+            try {
+                console.log('Saving events to backend:', events);
+                const response = await fetch('/api/events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ events: events })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                console.log('Save result:', result);
+                if (!result.success) {
+                    throw new Error(result.message);
+                }
+                return true;
+            } catch (error) {
+                console.error('API error, saving to localStorage:', error);
+                try {
+                    // Fallback to localStorage
+                    localStorage.setItem('events', JSON.stringify({ events: events }));
+                    console.log('Events saved to localStorage as fallback');
+                    showMessage('Events saved locally (offline mode)', 'success');
+                    return true;
+                } catch (localError) {
+                    console.error('Error saving to localStorage:', localError);
+                    showMessage('Failed to save events', 'error');
+                    return false;
+                }
+            }
+        }
+        
+        // Log teacher activities
+        async function logTeacherActivity(action, eventId, details = {}) {
+            try {
+                const adminUsername = localStorage.getItem('adminUsername') || 'admin';
+                await fetch('/api/teacher-details', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        teacherName: adminUsername,
+                        eventId: eventId,
+                        action: action,
+                        details: details
+                    })
+                });
+            } catch (error) {
+                console.error('Error logging teacher activity:', error);
+            }
+        }
+
+        function loadAnalytics() {
+            const analyticsContent = document.getElementById('analyticsContent');
+            let totalDownloads = 0;
+            let analyticsHtml = '';
+
+            Object.values(events).forEach(event => {
+                const downloads = event.downloads || [];
+                totalDownloads += downloads.length;
+                
+                analyticsHtml += `
+                    <div class="event-card">
+                        <h3>${event.name}</h3>
+                        <p><strong>Total Downloads:</strong> ${downloads.length}</p>
+                        <div class="download-logs">
+                            ${downloads.map(download => `
+                                <div class="log-item">
+                                    <strong>${download.name}</strong> (${download.number})<br>
+                                    <small>${download.timestamp}</small>
+                                </div>
+                            `).join('') || '<p>No downloads yet</p>'}
+                        </div>
+                    </div>
+                `;
+            });
+
+            analyticsContent.innerHTML = `
+                <div style="background: #f0f8ff; padding: 1rem; border-radius: 5px; margin-bottom: 2rem;">
+                    <h3>📊 Overall Statistics</h3>
+                    <p><strong>Total Events:</strong> ${Object.keys(events).length}</p>
+                    <p><strong>Total Downloads:</strong> ${totalDownloads}</p>
+                </div>
+                ${analyticsHtml}
+            `;
+        }
+
+        // Create Event Form Handler
+        document.getElementById('createEventForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('eventName').value;
+            const description = document.getElementById('eventDescription').value;
+            const googleSheetUrl = document.getElementById('googleSheetUrl').value;
+            const manualDatabase = document.getElementById('manualDatabase').value;
+            
+            const eventId = name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+            
+            // Parse manual database
+            const database = {};
+            if (manualDatabase) {
+                manualDatabase.split('\n').forEach(line => {
+                    const [number, name] = line.split(',').map(s => s.trim());
+                    if (number && name) {
+                        database[number] = name;
+                    }
+                });
+            }
+            
+            events[eventId] = {
+                id: eventId,
+                name: name,
+                description: description,
+                certificate: null,
+                database: database,
+                googleSheetUrl: googleSheetUrl,
+                createdDate: new Date().toISOString().split('T')[0],
+                downloads: []
+            };
+            
+            await saveEvents();
+            
+            // Log teacher activity
+            await logTeacherActivity('event_created', eventId, {
+                eventName: name,
+                eventDescription: description,
+                studentCount: Object.keys(database).length,
+                hasGoogleSheet: !!googleSheetUrl
+            });
+            
+            showMessage('Event created successfully!', 'success');
+            
+            // Clear form and switch to events tab
+            this.reset();
+            showTab('events');
+        });
+
+        // Copy event link function
+        function copyEventLink(eventId, eventName) {
+            // Get the current domain and port
+            const currentUrl = window.location.origin;
+            
+            // Create direct link to student verification page with event ID
+            const directLink = `${currentUrl}/student-verify-new.html?event=${eventId}`;
+            
+            // Copy to clipboard
+            navigator.clipboard.writeText(directLink).then(() => {
+                showMessage(`✅ Link copied! Share this with students for direct access to "${eventName}"`, 'success');
+                
+                // Log teacher activity
+                logTeacherActivity('link_copied', eventId, {
+                    eventName: eventName,
+                    link: directLink
+                });
+            }).catch(err => {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = directLink;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                showMessage(`✅ Link copied! Share this with students for direct access to "${eventName}"`, 'success');
+                
+                // Log teacher activity
+                logTeacherActivity('link_copied', eventId, {
+                    eventName: eventName,
+                    link: directLink
+                });
+            });
+        }
+        
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type === 'success' ? 'success' : 'error'}">${text}</div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // Load events on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadEvents();
+        });
+    </script>
+</body>
+</html>

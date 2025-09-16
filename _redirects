@@ -1,0 +1,6 @@
+/api/* /.netlify/functions/server 200
+/health /.netlify/functions/server 200
+/admin /admin-login.html 200
+/admin-dashboard /admin-dashboard-new.html 200
+/verify /student-verify-new.html 200
+/* /index.html 200

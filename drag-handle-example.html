@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag Handle Usage Example</title>
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #1B2951 0%, #4A9B8E 50%, #F9F3D9 100%);
+            padding: 2rem 1rem;
+        }
+        
+        .example-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(20px);
+        }
+        
+        .example-title {
+            text-align: center;
+            color: #1f2937;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .code-example {
+            background: #f8f9fa;
+            border-left: 4px solid #4A9B8E;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            overflow-x: auto;
+        }
+        
+        .feature-box {
+            background: rgba(74, 155, 142, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+        
+        .feature-box h3 {
+            color: #4A9B8E;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        .demo-item {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .demo-item-content {
+            flex: 1;
+        }
+        
+        .demo-item h4 {
+            margin: 0 0 0.5rem 0;
+            color: #1f2937;
+            font-size: 1.1rem;
+        }
+        
+        .demo-item p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .usage-steps {
+            background: #f0f9ff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .usage-steps h3 {
+            color: #0369a1;
+            margin-bottom: 1rem;
+        }
+        
+        .usage-steps ol {
+            color: #374151;
+            line-height: 1.6;
+            padding-left: 1.5rem;
+        }
+        
+        .usage-steps li {
+            margin-bottom: 0.75rem;
+        }
+        
+        .highlight {
+            background: #fef3c7;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #92400e;
+        }
+    </style>
+</head>
+<body>
+    <div class="example-container">
+        <h1 class="example-title">🎯 Drag Handle Usage Guide</h1>
+        
+        <div class="feature-box">
+            <h3>✨ What Are Drag Handles?</h3>
+            <p>Drag handles are small icons (usually with arrows) that provide a clear, touch-friendly area for users to grab and drag items on mobile devices. They solve the mobile drag problem by giving users a dedicated target to touch.</p>
+        </div>
+        
+        <div class="usage-steps">
+            <h3>📋 How to Use Drag Handles in Your Project</h3>
+            <ol>
+                <li><strong>Include the mobile-drag.js file:</strong> Make sure the script is loaded in your HTML</li>
+                <li><strong>Initialize the drag system:</strong> Create a new MobileDrag instance</li>
+                <li><strong>Add drag handles:</strong> Use <span class="highlight">addDragHandle()</span> method</li>
+                <li><strong>Style as needed:</strong> Customize the handle appearance with CSS</li>
+            </ol>
+        </div>
+        
+        <h2>💻 Code Examples</h2>
+        
+        <h3>1. Basic Setup</h3>
+        <div class="code-example">
+// Initialize drag system
+const dragSystem = new MobileDrag({
+    onDragStart: (element, coords) => {
+        console.log('Drag started!');
+    },
+    onDrop: (dragElement, dropZone, coords) => {
+        // Handle drop logic
+        dropZone.appendChild(dragElement);
+    }
+});
+
+// Add drag handles to existing elements
+document.querySelectorAll('.draggable-item').forEach(item => {
+    dragSystem.addDragHandle(item, 'bottom-right');
+});
+        </div>
+        
+        <h3>2. HTML Structure</h3>
+        <div class="code-example">
+&lt;!-- Your draggable items --&gt;
+&lt;div class="draggable my-draggable-item"&gt;
+    &lt;div class="item-content"&gt;
+        &lt;h4&gt;My Task&lt;/h4&gt;
+        &lt;p&gt;Task description&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;!-- Drag handle will be automatically added here --&gt;
+&lt;/div&gt;
+        </div>
+        
+        <h3>3. Handle Positions</h3>
+        <div class="code-example">
+// Different handle positions available:
+dragSystem.addDragHandle(element, 'bottom-right');  // Default
+dragSystem.addDragHandle(element, 'bottom-left');
+dragSystem.addDragHandle(element, 'top-right');
+dragSystem.addDragHandle(element, 'top-left');
+dragSystem.addDragHandle(element, 'center');        // Center of element
+        </div>
+        
+        <h3>4. Require Handle for Dragging (Mobile-Only Mode)</h3>
+        <div class="code-example">
+// Force users to drag only from handles (great for mobile)
+const dragSystem = new MobileDrag({
+    requireDragHandle: true,  // Only drag from handles
+    hapticFeedback: true,     // Vibration on mobile
+    onDragStart: (element, coords) => {
+        console.log('Drag started from handle!');
+    }
+});
+        </div>
+        
+        <h2>🎯 Live Examples</h2>
+        
+        <!-- Example 1: Bottom-right handle -->
+        <div class="demo-item draggable" id="demo1">
+            <div class="demo-item-content">
+                <h4>📱 Bottom-Right Handle</h4>
+                <p>Perfect for mobile - handle in the corner</p>
+            </div>
+        </div>
+        
+        <!-- Example 2: Center handle -->
+        <div class="demo-item draggable" id="demo2">
+            <div class="demo-item-content">
+                <h4>🎯 Center Handle</h4>
+                <p>Handle in the middle of the item</p>
+            </div>
+        </div>
+        
+        <!-- Example 3: Top-left handle -->
+        <div class="demo-item draggable" id="demo3">
+            <div class="demo-item-content">
+                <h4>⬆️ Top-Left Handle</h4>
+                <p>Handle at the top-left corner</p>
+            </div>
+        </div>
+        
+        <div class="drop-zone" style="margin-top: 2rem; min-height: 150px; border: 2px dashed #4A9B8E; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #4A9B8E; font-weight: 600;">
+            Drop items here to test!
+        </div>
+        
+        <div class="feature-box" style="margin-top: 2rem;">
+            <h3>📱 Mobile Features</h3>
+            <ul style="color: #374151; line-height: 1.6;">
+                <li><strong>Haptic Feedback:</strong> Vibration when dragging starts/ends</li>
+                <li><strong>Visual Indicators:</strong> Handles pulse on mobile to show they're interactive</li>
+                <li><strong>Larger Touch Targets:</strong> Handles are bigger on mobile devices</li>
+                <li><strong>Touch Optimization:</strong> Prevents scrolling during drag operations</li>
+                <li><strong>Auto-scroll:</strong> Automatically scrolls when dragging near screen edges</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/mobile-drag.js"></script>
+    
+    <script>
+        // Initialize drag system when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const dragSystem = new MobileDrag({
+                onDragStart: (element, coords) => {
+                    console.log('🎯 Drag started on:', element);
+                },
+                onDrop: (dragElement, dropZone, coords) => {
+                    dropZone.appendChild(dragElement);
+                    console.log('✅ Item dropped successfully!');
+                }
+            });
+            
+            // Add different handle positions to demo items
+            dragSystem.addDragHandle(document.getElementById('demo1'), 'bottom-right');
+            dragSystem.addDragHandle(document.getElementById('demo2'), 'center');
+            dragSystem.addDragHandle(document.getElementById('demo3'), 'top-left');
+            
+            console.log('🎉 Drag handle example initialized!');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Certificate Generator</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container admin-container">
+        <div class="admin-nav">
+            <h1>Certificate Generator - Admin Dashboard</h1>
+            <button class="btn btn-secondary" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="admin-sections">
+            <div class="section">
+                <h2>Upload Certificate Template</h2>
+                <form id="certificateUploadForm">
+                    <div class="form-group">
+                        <label for="certificateFile">Select Certificate Template:</label>
+                        <input type="file" id="certificateFile" accept="image/*" required>
+                    </div>
+                    <button type="submit" class="btn">Upload Certificate</button>
+                </form>
+                
+                <div id="certificatePreview" class="certificate-container hidden">
+                    <h3>Current Certificate Template:</h3>
+                    <img id="previewImage" class="certificate-preview" alt="Certificate Preview">
+                </div>
+
+                <div class="share-link" id="shareLink" style="display: none;">
+                    <strong>Share this link with students:</strong><br>
+                    <span id="studentLink"></span>
+                    <button onclick="copyLink()" class="btn" style="margin-top: 10px; width: auto; padding: 8px 16px;">Copy Link</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Download Logs</h2>
+                <div class="download-logs" id="downloadLogs">
+                    <p>No downloads yet.</p>
+                </div>
+                <button onclick="refreshLogs()" class="btn">Refresh Logs</button>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="js/admin.js"></script>
+    <script>
+        // Check if admin is logged in
+        if (localStorage.getItem('adminLoggedIn') !== 'true') {
+            window.location.href = 'admin-login.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('adminLoggedIn');
+            window.location.href = 'admin-login.html';
+        }
+
+        function copyLink() {
+            const link = document.getElementById('studentLink').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                alert('Link copied to clipboard!');
+            });
+        }
+
+        // Load existing certificate on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadExistingCertificate();
+            refreshLogs();
+        });
+
+        function loadExistingCertificate() {
+            const existingCertificate = localStorage.getItem('certificateTemplate');
+            if (existingCertificate) {
+                document.getElementById('previewImage').src = existingCertificate;
+                document.getElementById('certificatePreview').classList.remove('hidden');
+                showShareLink();
+            }
+        }
+
+        function showShareLink() {
+            const baseUrl = window.location.origin + window.location.pathname.replace('admin-dashboard.html', '');
+            const studentUrl = baseUrl + 'student-verify.html';
+            document.getElementById('studentLink').textContent = studentUrl;
+            document.getElementById('shareLink').style.display = 'block';
+        }
+
+        document.getElementById('certificateUploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('certificateFile');
+            const messageDiv = document.getElementById('message');
+            
+            if (fileInput.files.length === 0) {
+                messageDiv.innerHTML = '<div class="error">Please select a certificate template.</div>';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const imageData = e.target.result;
+                
+                // Store the certificate template in localStorage
+                localStorage.setItem('certificateTemplate', imageData);
+                
+                // Show preview
+                document.getElementById('previewImage').src = imageData;
+                document.getElementById('certificatePreview').classList.remove('hidden');
+                
+                // Show share link
+                showShareLink();
+                
+                messageDiv.innerHTML = '<div class="success">Certificate template uploaded successfully!</div>';
+                
+                // Clear the message after 3 seconds
+                setTimeout(() => {
+                    messageDiv.innerHTML = '';
+                }, 3000);
+            };
+
+            reader.readAsDataURL(file);
+        });
+
+        function refreshLogs() {
+            const downloads = JSON.parse(localStorage.getItem('downloadLogs') || '[]');
+            const logsDiv = document.getElementById('downloadLogs');
+            
+            if (downloads.length === 0) {
+                logsDiv.innerHTML = '<p>No downloads yet.</p>';
+                return;
+            }
+
+            let logsHTML = '';
+            downloads.forEach(download => {
+                logsHTML += `
+                    <div class="log-item">
+                        <strong>Student:</strong> ${download.name}<br>
+                        <strong>Number:</strong> ${download.number}<br>
+                        <strong>Downloaded:</strong> ${download.timestamp}
+                    </div>
+                `;
+            });
+            
+            logsDiv.innerHTML = logsHTML;
+        }
+    </script>
+</body>
+</html>
