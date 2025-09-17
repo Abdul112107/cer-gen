@@ -1,0 +1,20 @@
+Copy and run these commands in your PowerShell (one by one):
+
+# 1. Remove the old remote (if it exists)
+git remote remove origin
+
+# 2. Add your new GitHub repository URL (REPLACE with your actual username)
+git remote add origin https://github.com/YOUR_USERNAME/certificate-generator.git
+
+# 3. Push to GitHub
+git push -u origin main
+
+# If you get authentication errors, try:
+git push --set-upstream origin main
+
+# Alternative: Push with authentication
+git config --global user.email "your-email@example.com"
+git config --global user.name "Your Name"
+git push -u origin main
+
+IMPORTANT: Replace "YOUR_USERNAME" with your actual GitHub username!
